@@ -32,7 +32,7 @@ export function Hero() {
           </p>
           <div className="mt-8 flex animate-fade-up flex-wrap gap-3 [animation-delay:240ms]">
             <Button asChild variant="brand" size="xl">
-              <Link to="/contact">
+              <Link to="/contact" search={{ type: "quote" }}>
                 Get Started <ArrowRight />
               </Link>
             </Button>

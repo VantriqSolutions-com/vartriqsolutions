@@ -31,7 +31,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <Button asChild variant="brand" className="hidden h-10 rounded-lg px-5 sm:inline-flex">
-            <Link to="/contact">
+            <Link to="/contact" search={{ type: "quote" }}>
               Get a Free Quote <ArrowRight />
             </Link>
           </Button>
@@ -60,7 +60,7 @@ export function SiteHeader() {
                 ))}
               </nav>
               <Button asChild variant="brand" size="xl" className="mt-8 w-full">
-                <Link to="/contact" onClick={() => setOpen(false)}>
+                <Link to="/contact" search={{ type: "quote" }} onClick={() => setOpen(false)}>
                   Get a Free Quote <ArrowRight />
                 </Link>
               </Button>

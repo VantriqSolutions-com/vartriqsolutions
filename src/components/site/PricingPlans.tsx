@@ -56,7 +56,9 @@ export function PricingPlans() {
             size="xl"
             className="mt-8 w-full"
           >
-            <Link to="/contact">{plan.price === "Custom" ? "Talk to Sales" : "Get Started"}</Link>
+            <Link to="/contact" search={{ type: "quote" }}>
+              {plan.price === "Custom" ? "Talk to Sales" : "Get Started"}
+            </Link>
           </Button>
         </article>
       ))}

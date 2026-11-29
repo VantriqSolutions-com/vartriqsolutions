@@ -145,6 +145,18 @@ export const SERVICES: Service[] = [
       "Audience engagement & analytics",
     ],
   },
+  {
+    title: "24/7 Call Support",
+    description:
+      "Get round-the-clock assistance from our dedicated support team whenever you need help.",
+    icon: Headset,
+    tint: "teal",
+    points: [
+      "Live support available day and night",
+      "Fast issue triage and resolution",
+      "Reliable follow-up from our support team",
+    ],
+  },
 ];
 
 export const TINT_CLASSES: Record<Tint, string> = {
@@ -178,20 +190,20 @@ export const TEAM_MEMBERS: TeamMember[] = [
   },
   {
     name: "Sahar Noor",
-    role: "Co founder",
+    role: "Co Founder",
     bio: "Leads qualified outreach and appointment-setting programs that keep pipelines moving.",
     avatar: "SN",
   },
   {
     name: "Muhammad Ali Khan",
-    role: "Head of marketing",
+    role: "Head of Marketing",
     bio: "Leads qualified outreach and appointment-setting programs that keep pipelines moving.",
     avatar: "MAK",
   },
 
   {
     name: "Arsalan Ali",
-    role: "Head of sales and finance",
+    role: "Head of Sales and Finance",
     bio: "Leads qualified outreach and appointment-setting programs that keep pipelines moving.",
     avatar: "AA",
   },

@@ -1,5 +1,5 @@
 import { Mail, MapPin, Phone, Send } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -8,21 +8,45 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SERVICES, SITE } from "@/lib/site-data";
+import { submitSecureForm, type FormType } from "@/lib/submit-form";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(100),
-  email: z.string().trim().email("Please enter a valid email").max(255),
-  phone: z.string().trim().max(30).optional(),
+  email: z.string().trim().email("Please enter a valid email").max(150),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .refine(
+      (value) =>
+        !value ||
+        (/^\+?[0-9\s().-]+$/.test(value) &&
+          value.replace(/\D/g, "").length >= 7 &&
+          value.replace(/\D/g, "").length <= 15),
+      "Please enter a valid phone number",
+    )
+    .optional(),
   service: z.string().min(1, "Please choose a service"),
   message: z.string().trim().min(10, "Tell us a little more (at least 10 characters)").max(2000),
 });
 
 type Errors = Partial<Record<keyof z.infer<typeof contactSchema>, string>>;
 
-export function ContactSection() {
+export function ContactSection({ initialFormType = "quote" }: { initialFormType?: FormType }) {
   const [errors, setErrors] = useState<Errors>({});
+  const [formType, setFormType] = useState<"quote" | "consultation">(
+    initialFormType === "consultation" ? "consultation" : "quote",
+  );
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    setFormType(initialFormType === "consultation" ? "consultation" : "quote");
+  }, [initialFormType]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));
@@ -37,8 +61,33 @@ export function ContactSection() {
       return;
     }
     setErrors({});
-    toast.success("Thank you! We'll get back to you within 24 hours.");
-    form.reset();
+    if (!captchaToken) {
+      toast.error("Please complete the security check.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await submitSecureForm({
+        ...parsed.data,
+        phone: parsed.data.phone ?? "",
+        formType,
+        website: typeof data["website"] === "string" ? data["website"] : "",
+        "cf-turnstile-response": captchaToken,
+      });
+      toast.success(
+        formType === "consultation"
+          ? "Thanks! We'll be in touch to arrange your consultation."
+          : "Thank you! We'll get back to you within 24 hours.",
+      );
+      form.reset();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Your request couldn't be submitted.");
+    } finally {
+      setIsSubmitting(false);
+      setCaptchaToken(null);
+      setCaptchaResetKey((key) => key + 1);
+    }
   }
 
   const info = [
@@ -76,6 +125,18 @@ export function ContactSection() {
           className="rounded-3xl border border-border bg-card p-8 shadow-card md:p-10"
         >
           <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="requestType" label="I would like to" error={undefined}>
+              <select
+                id="requestType"
+                name="requestType"
+                value={formType}
+                onChange={(event) => setFormType(event.target.value as "quote" | "consultation")}
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="quote">Request a quote</option>
+                <option value="consultation">Book a consultation</option>
+              </select>
+            </Field>
             <Field id="name" label="Your Name" error={errors.name}>
               <Input id="name" name="name" placeholder="John Smith" className="h-11" />
             </Field>
@@ -126,8 +187,28 @@ export function ContactSection() {
               </Field>
             </div>
           </div>
-          <Button type="submit" variant="brand" size="xl" className="mt-6 w-full sm:w-auto">
-            Send Message <Send />
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="absolute -left-[9999px]"
+          />
+          <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
+          <Button
+            type="submit"
+            variant="brand"
+            size="xl"
+            className="mt-6 w-full sm:w-auto"
+            disabled={isSubmitting || !captchaToken}
+          >
+            {isSubmitting
+              ? "Sending..."
+              : formType === "consultation"
+                ? "Book Consultation"
+                : "Send Message"}
+            <Send />
           </Button>
         </form>
       </div>

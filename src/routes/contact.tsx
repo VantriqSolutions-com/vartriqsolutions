@@ -4,6 +4,9 @@ import { ContactSection } from "@/components/site/ContactSection";
 import { PageHero } from "@/components/site/PageHero";
 
 export const Route = createFileRoute("/contact")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    type: search["type"] === "consultation" ? ("consultation" as const) : ("quote" as const),
+  }),
   head: () => ({
     meta: [
       { title: "Contact Vantriqsolutions — Get a Free Quote" },
@@ -25,6 +28,8 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
+  const { type } = Route.useSearch();
+
   return (
     <>
       <PageHero
@@ -32,7 +37,7 @@ function ContactPage() {
         title="Let's Grow Your Business Together"
         subtitle="Have a project in mind? Send us a message and we'll reply within 24 hours."
       />
-      <ContactSection />
+      <ContactSection initialFormType={type} />
     </>
   );
 }

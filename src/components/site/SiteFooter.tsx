@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { Facebook, Instagram, Linkedin, Send, Twitter, Youtube } from "lucide-react";
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { SERVICES, SITE } from "@/lib/site-data";
+import { submitSecureForm } from "@/lib/submit-form";
 import { Logo } from "./Logo";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 const quickLinks = [
   { to: "/", label: "Home" },
@@ -23,16 +25,47 @@ const socials = [
 ];
 
 export function SiteFooter() {
-  function subscribe(e: FormEvent<HTMLFormElement>) {
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function subscribe(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const email = new FormData(form).get("email");
-    if (typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email)) {
+    const data = new FormData(form);
+    const email = data.get("email");
+    if (
+      typeof email !== "string" ||
+      email.length > 150 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
       toast.error("Please enter a valid email address.");
       return;
     }
-    toast.success("Thanks for subscribing!");
-    form.reset();
+    if (!captchaToken) {
+      toast.error("Please complete the security check.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await submitSecureForm({
+        formType: "newsletter",
+        email,
+        website: typeof data.get("website") === "string" ? String(data.get("website")) : "",
+        "cf-turnstile-response": captchaToken,
+      });
+      toast.success("Thanks for subscribing!");
+      form.reset();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Your subscription couldn't be submitted.",
+      );
+    } finally {
+      setIsSubmitting(false);
+      setCaptchaToken(null);
+      setCaptchaResetKey((key) => key + 1);
+    }
   }
 
   return (
@@ -118,11 +151,21 @@ export function SiteFooter() {
             <button
               type="submit"
               aria-label="Subscribe"
+              disabled={isSubmitting || !captchaToken}
               className="grid w-11 place-items-center bg-primary text-primary-foreground transition hover:brightness-110"
             >
-              <Send className="size-4" />
+              {isSubmitting ? "..." : <Send className="size-4" />}
             </button>
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px]"
+            />
           </form>
+          <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
           <p className="mt-5 text-sm text-navy-muted">{SITE.email}</p>
         </div>
       </div>
@@ -136,7 +179,7 @@ export function SiteFooter() {
   );
 }
 
-function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
+function FooterCol({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div>
       <h3 className="text-base font-bold">{title}</h3>

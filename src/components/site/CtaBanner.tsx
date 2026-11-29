@@ -20,7 +20,7 @@ export function CtaBanner() {
               </p>
             </div>
             <Button asChild variant="coral" size="xl" className="h-14 px-8 text-base">
-              <Link to="/contact">
+              <Link to="/contact" search={{ type: "consultation" }}>
                 Book a Free Consultation <ArrowRight />
               </Link>
             </Button>

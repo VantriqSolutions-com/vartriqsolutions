@@ -3,7 +3,7 @@ import { Code2, HeartHandshake, Megaphone, PhoneCall } from "lucide-react";
 
 import teamOffice from "@/assets/team-office.jpg";
 import MU from "@/assets/Muhammad-usama.jpg";
-import SN from "@/assets/avatar-sarah.jpg";
+import SN from "@/assets/sahar-noor.jpeg";
 import TF from "@/assets/avatar-sarah.jpg";
 import UFA from "@/assets/usama-faheem-ahmed-white.jpg";
 import AIM from "@/assets/ali-irtiah-mukhat.jpg";
