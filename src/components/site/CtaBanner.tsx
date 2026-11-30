@@ -19,7 +19,12 @@ export function CtaBanner() {
                 Let's discuss how Vantriqsolutions can help you achieve your goals.
               </p>
             </div>
-            <Button asChild variant="coral" size="xl" className="h-14 px-8 text-base">
+            <Button
+              asChild
+              variant="coral"
+              size="xl"
+              className="h-auto w-full whitespace-normal px-4 py-4 text-center text-base leading-tight sm:h-14 sm:w-auto sm:whitespace-nowrap sm:px-8 sm:py-0"
+            >
               <Link to="/contact" search={{ type: "consultation" }}>
                 Book a Free Consultation <ArrowRight />
               </Link>

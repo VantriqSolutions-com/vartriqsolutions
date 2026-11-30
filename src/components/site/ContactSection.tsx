@@ -98,9 +98,9 @@ export function ContactSection({ initialFormType = "quote" }: { initialFormType?
 
   return (
     <section className="py-20 md:py-24">
-      <div className="container-site grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="bg-navy-gradient rounded-3xl p-8 text-navy-foreground md:p-10">
-          <h2 className="text-3xl font-extrabold">Let's Work Together</h2>
+      <div className="container-site grid min-w-0 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="bg-navy-gradient min-w-0 rounded-3xl p-6 text-navy-foreground sm:p-8 md:p-10">
+          <h2 className="text-2xl font-extrabold sm:text-3xl">Let's Work Together</h2>
           <p className="mt-3 text-navy-muted">
             Have a project in mind? Tell us about it and get a free consultation and quote.
           </p>
@@ -110,9 +110,9 @@ export function ContactSection({ initialFormType = "quote" }: { initialFormType?
                 <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
                   <Icon className="size-5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-navy-muted">{label}</p>
-                  <p className="font-semibold">{value}</p>
+                  <p className="break-words font-semibold [overflow-wrap:anywhere]">{value}</p>
                 </div>
               </li>
             ))}
@@ -122,7 +122,7 @@ export function ContactSection({ initialFormType = "quote" }: { initialFormType?
         <form
           onSubmit={onSubmit}
           noValidate
-          className="rounded-3xl border border-border bg-card p-8 shadow-card md:p-10"
+          className="min-w-0 rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8 md:p-10"
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <Field id="requestType" label="I would like to" error={undefined}>
@@ -228,7 +228,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <Label htmlFor={id} className="text-sm font-semibold text-foreground">
         {label}
       </Label>

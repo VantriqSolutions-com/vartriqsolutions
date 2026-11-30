@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 type TurnstileOptions = {
   sitekey: string;
+  size: "normal" | "compact";
   callback: (token: string) => void;
   "expired-callback": () => void;
   "error-callback": () => void;
@@ -73,6 +74,7 @@ export function TurnstileWidget({
         if (cancelled || !containerRef.current || !window.turnstile) return;
         widgetId = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
+          size: window.matchMedia("(max-width: 400px)").matches ? "compact" : "normal",
           callback: (token) => onTokenChangeRef.current(token),
           "expired-callback": () => onTokenChangeRef.current(null),
           "error-callback": () => {

@@ -14,7 +14,7 @@ export type SecureFormPayload = {
 export async function submitSecureForm(payload: SecureFormPayload): Promise<void> {
   let response: Response;
   try {
-    response = await fetch("/.netlify/functions/submit-form", {
+    response = await fetch("https://vantriqsolutions.netlify.app/.netlify/functions/submitform", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

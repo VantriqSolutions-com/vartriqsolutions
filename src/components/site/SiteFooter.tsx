@@ -18,9 +18,17 @@ const quickLinks = [
 
 const socials = [
   // { icon: Facebook, label: "Facebook" },
-  { icon: Linkedin, label: "LinkedIn" },
+  {
+    icon: Linkedin,
+    label: "LinkedIn",
+    link: "https://www.linkedin.com/company/vantriq-solutions/",
+  },
   // { icon: Twitter, label: "Twitter" },
-  { icon: Instagram, label: "Instagram" },
+  {
+    icon: Instagram,
+    label: "Instagram",
+    link: "https://www.instagram.com/vantriqsolutions?lqvp=OGRra2tmMTZqajc0",
+  },
   // { icon: Youtube, label: "YouTube" },
 ];
 
@@ -77,10 +85,10 @@ export function SiteFooter() {
             Your trusted IT partner for web development, digital marketing and business growth.
           </p>
           <div className="mt-6 flex gap-2.5">
-            {socials.map(({ icon: Icon, label }) => (
+            {socials.map(({ icon: Icon, label, link }) => (
               <a
                 key={label}
-                href="#"
+                href={link}
                 aria-label={label}
                 className="grid size-9 place-items-center rounded-lg border border-navy-border text-navy-foreground transition-colors hover:border-primary hover:bg-primary"
               >
@@ -100,8 +108,12 @@ export function SiteFooter() {
           ))}
         </FooterCol>
 
-        <FooterCol title="Support">
+        <FooterCol title="Contact Us">
           {[
+            {
+              to: "/contact",
+              title: "FAQ",
+            },
             {
               title: "Terms & Conditions",
               to: "/terms-conditions",
@@ -112,7 +124,10 @@ export function SiteFooter() {
             },
           ].map((t) => (
             <li key={t.title}>
-              <Link to={t.to} className="hover:text-primary-glow">
+              <Link
+                to={t.title === "FAQ" ? "/contact#faq" : t.to}
+                className="hover:text-primary-glow"
+              >
                 {t.title}
               </Link>
             </li>
@@ -167,6 +182,7 @@ export function SiteFooter() {
           </form>
           <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
           <p className="mt-5 text-sm text-navy-muted">{SITE.email}</p>
+          <p className="mt-5 text-sm text-navy-muted">{SITE.serving}</p>
         </div>
       </div>
       <div className="border-t border-navy-border">

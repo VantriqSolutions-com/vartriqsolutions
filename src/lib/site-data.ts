@@ -28,6 +28,7 @@ export const SITE = {
   email: "support@vantriqsolutions.com",
   phone: "+92 310 8322013",
   address: "Lahore, Pakistan",
+  serving: "Serving: USA | UK | Australia"
 };
 
 export type Tint = "blue" | "orange" | "teal" | "pink" | "violet" | "amber";
@@ -98,7 +99,7 @@ export const SERVICES: Service[] = [
     points: ["24/7 helpdesk", "Hosting & maintenance", "Security monitoring"],
   },
   {
-    title: "Backend Developer",
+    title: "Backend Development",
     description:
       "Build powerful, scalable, and secure server-side applications to power your business.",
     icon: Server,
@@ -107,18 +108,6 @@ export const SERVICES: Service[] = [
       "API development & integration",
       "Database management",
       "Server-side logic & security",
-    ],
-  },
-  {
-    title: "Mobile Apps",
-    description:
-      "Create seamless mobile experiences with feature-rich applications for Android and iOS.",
-    icon: Smartphone,
-    tint: "teal",
-    points: [
-      "Android & iOS development",
-      "Cross-platform applications",
-      "App maintenance & optimization",
     ],
   },
   {
@@ -146,16 +135,39 @@ export const SERVICES: Service[] = [
     ],
   },
   {
-    title: "24/7 Call Support",
+    title: "24/7 Customer Support",
     description:
       "Get round-the-clock assistance from our dedicated support team whenever you need help.",
     icon: Headset,
-    tint: "teal",
+    tint: "amber",
     points: [
       "Live support available day and night",
       "Fast issue triage and resolution",
       "Reliable follow-up from our support team",
     ],
+  },
+];
+
+export const CONTACT_FAQS = [
+  {
+    question: "Why don't you list prices on your website?",
+    answer:
+      "Because every business has different goals, outreach volumes, and service requirements. We provide customized pricing to ensure the best value and results for each client.",
+  },
+  {
+    question: "Are your services cost-efficient compared to US or UK agencies?",
+    answer:
+      "Yes. Our global operating model allows us to offer competitive, ROI-focused solutions while maintaining high service standards.",
+  },
+  {
+    question: "How does your pricing work?",
+    answer:
+      "Instead of fixed pricing, we believe every business deserves a custom solution based on goals, industry, volume, and outreach strategy. This allows us to deliver the best value, not one-size-fits-all pricing.",
+  },
+  {
+    question: "What makes your pricing competitive?",
+    answer:
+      "Our pricing is competitive and cost-efficient, transparent and customized, and designed to deliver measurable ROI. Every campaign requires a different approach, so we tailor our pricing to match your specific needs.",
   },
 ];
 

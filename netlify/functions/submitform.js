@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 
 const ALLOWED_ORIGINS = new Set([
@@ -27,6 +27,13 @@ function response(statusCode, body, headers = {}) {
   };
 }
 
+function logStep(requestId, step, outcome, details = {}) {
+  const entry = { event: "submitform", requestId, step, outcome, ...details };
+  const logger =
+    outcome === "error" ? console.error : outcome === "rejected" ? console.warn : console.info;
+  logger(JSON.stringify(entry));
+}
+
 function escapeHtml(value) {
   // User-controlled values are interpolated only after escaping all HTML metacharacters.
   return value.replace(/[&<>"']/g, (character) => {
@@ -52,16 +59,20 @@ function getClientIp(headers, context) {
 }
 
 function parsePayload(event) {
-  if (typeof event.body !== "string" || event.body.length > 16_384) return null;
+  if (typeof event.body !== "string") return { error: "missing_body" };
+  if (event.body.length > 16_384) return { error: "body_too_large" };
 
   try {
     const body = event.isBase64Encoded
       ? Buffer.from(event.body, "base64").toString("utf8")
       : event.body;
     const parsed = JSON.parse(body);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { error: "payload_must_be_an_object" };
+    }
+    return { payload: parsed };
   } catch {
-    return null;
+    return { error: "invalid_json" };
   }
 }
 
@@ -76,20 +87,30 @@ function validatePayload(payload) {
     "website",
     "cf-turnstile-response",
   ]);
-  if (Object.keys(payload).some((key) => !allowedFields.has(key))) return null;
-  if (typeof payload.formType !== "string" || !FORM_TYPES.has(payload.formType)) return null;
-  if (typeof payload.website !== "string" || payload.website.length > 200) return null;
-  if (typeof payload.email !== "string") return null;
+  if (Object.keys(payload).some((key) => !allowedFields.has(key))) {
+    return { error: "unexpected_field" };
+  }
+  if (typeof payload.formType !== "string" || !FORM_TYPES.has(payload.formType)) {
+    return { error: "invalid_form_type" };
+  }
+  if (typeof payload.website !== "string" || payload.website.length > 200) {
+    return { error: "invalid_website_field" };
+  }
+  if (typeof payload.email !== "string") return { error: "invalid_email_field" };
   for (const field of ["name", "phone", "service", "message", "cf-turnstile-response"]) {
-    if (payload[field] !== undefined && typeof payload[field] !== "string") return null;
+    if (payload[field] !== undefined && typeof payload[field] !== "string") {
+      return { error: `invalid_${field}_field` };
+    }
   }
 
   const email = payload.email.trim();
-  if (email.length > 150 || !EMAIL_PATTERN.test(email)) return null;
+  if (email.length > 150 || !EMAIL_PATTERN.test(email)) return { error: "invalid_email" };
 
   if (payload.formType === "newsletter") {
-    if (["name", "phone", "service", "message"].some((field) => field in payload)) return null;
-    return { formType: payload.formType, email };
+    if (["name", "phone", "service", "message"].some((field) => field in payload)) {
+      return { error: "unexpected_newsletter_fields" };
+    }
+    return { form: { formType: payload.formType, email } };
   }
 
   if (
@@ -103,7 +124,7 @@ function validatePayload(payload) {
     payload.service.trim().length < 1 ||
     payload.service.trim().length > 100
   ) {
-    return null;
+    return { error: "invalid_required_fields" };
   }
 
   let phone = "";
@@ -116,18 +137,20 @@ function validatePayload(payload) {
           payload.phone.replace(/\D/g, "").length < 7 ||
           payload.phone.replace(/\D/g, "").length > 15))
     ) {
-      return null;
+      return { error: "invalid_phone" };
     }
     phone = payload.phone.trim();
   }
 
   return {
-    formType: payload.formType,
-    name: payload.name.trim(),
-    email,
-    phone,
-    service: payload.service.trim(),
-    message: payload.message.trim(),
+    form: {
+      formType: payload.formType,
+      name: payload.name.trim(),
+      email,
+      phone,
+      service: payload.service.trim(),
+      message: payload.message.trim(),
+    },
   };
 }
 
@@ -224,19 +247,25 @@ async function sendEmail(form) {
 }
 
 export async function handler(event, context) {
+  const requestId = context?.awsRequestId || context?.requestId || randomUUID();
   const origin = event.headers?.origin;
+  logStep(requestId, "request", "started", { method: event.httpMethod });
   const corsHeaders = {
     Vary: "Origin",
     ...(origin && ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
   };
 
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    logStep(requestId, "origin_check", "rejected", { reason: "origin_not_allowed" });
     return response(403, { error: "Origin not allowed." }, corsHeaders);
   }
+  logStep(requestId, "origin_check", "success", { hasOrigin: Boolean(origin) });
   if (event.httpMethod === "OPTIONS") {
     if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+      logStep(requestId, "preflight", "rejected", { reason: "origin_not_allowed" });
       return response(403, { error: "Origin not allowed." }, corsHeaders);
     }
+    logStep(requestId, "preflight", "success");
     return response(204, "", {
       ...corsHeaders,
       "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -245,50 +274,84 @@ export async function handler(event, context) {
     });
   }
   if (event.httpMethod !== "POST") {
+    logStep(requestId, "method_check", "rejected", { reason: "method_not_allowed" });
     return response(
       405,
       { error: "Method not allowed." },
       { ...corsHeaders, Allow: "POST, OPTIONS" },
     );
   }
+  logStep(requestId, "method_check", "success");
 
-  const rawPayload = parsePayload(event);
-  if (!rawPayload) return response(400, { error: "Invalid request." }, corsHeaders);
+  const parsedPayload = parsePayload(event);
+  if (parsedPayload.error) {
+    logStep(requestId, "payload_parsing", "rejected", { reason: parsedPayload.error });
+    return response(400, { error: "Invalid request." }, corsHeaders);
+  }
+  const rawPayload = parsedPayload.payload;
+  logStep(requestId, "payload_parsing", "success");
 
   if (typeof rawPayload.website === "string" && rawPayload.website.trim() !== "") {
     // Keep honeypot rejection indistinguishable from success and skip all downstream work.
+    logStep(requestId, "honeypot", "rejected", { reason: "field_filled" });
     return response(200, { ok: true }, corsHeaders);
   }
+  logStep(requestId, "honeypot", "success");
 
-  const form = validatePayload(rawPayload);
-  if (!form) return response(400, { error: "Invalid form details." }, corsHeaders);
+  const validation = validatePayload(rawPayload);
+  if (validation.error) {
+    logStep(requestId, "form_validation", "rejected", { reason: validation.error });
+    return response(400, { error: "Invalid form details." }, corsHeaders);
+  }
+  const form = validation.form;
+  logStep(requestId, "form_validation", "success", { formType: form.formType });
 
   const token = rawPayload["cf-turnstile-response"];
   if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
+    logStep(requestId, "turnstile_token_check", "rejected", { reason: "invalid_token" });
     return response(400, { error: "Security verification is required." }, corsHeaders);
   }
+  logStep(requestId, "turnstile_token_check", "success");
 
   const ip = getClientIp(event.headers || {}, context);
-  if (!ip) return response(400, { error: "Unable to verify client address." }, corsHeaders);
+  if (!ip) {
+    logStep(requestId, "client_ip_check", "rejected", { reason: "invalid_client_address" });
+    return response(400, { error: "Unable to verify client address." }, corsHeaders);
+  }
+  logStep(requestId, "client_ip_check", "success");
 
+  let currentStep = "rate_limit";
   try {
+    logStep(requestId, currentStep, "started");
     const limit = await checkRateLimit(ip);
     if (limit.exceeded) {
+      logStep(requestId, currentStep, "rejected", { reason: "rate_limit_exceeded" });
       return response(
         429,
         { error: "Too many submissions. Please try again later." },
         { ...corsHeaders, "Retry-After": String(limit.retryAfter) },
       );
     }
+    logStep(requestId, currentStep, "success");
 
+    currentStep = "turnstile_verification";
+    logStep(requestId, currentStep, "started");
     if (!(await verifyTurnstile(token, ip))) {
+      logStep(requestId, currentStep, "rejected", { reason: "verification_failed" });
       return response(400, { error: "Security verification failed." }, corsHeaders);
     }
+    logStep(requestId, currentStep, "success");
 
+    currentStep = "email_delivery";
+    logStep(requestId, currentStep, "started");
     await sendEmail(form);
+    logStep(requestId, currentStep, "success");
+    logStep(requestId, "request", "success");
     return response(200, { ok: true }, corsHeaders);
   } catch (error) {
-    console.error("Form submission failed:", error);
+    logStep(requestId, currentStep, "error", {
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
     return response(500, { error: "Unable to process your request right now." }, corsHeaders);
   }
 }

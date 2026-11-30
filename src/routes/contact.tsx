@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ContactSection } from "@/components/site/ContactSection";
+import { ContactFaq } from "@/components/site/ContactFaq";
 import { PageHero } from "@/components/site/PageHero";
 
 export const Route = createFileRoute("/contact")({
@@ -38,6 +39,7 @@ function ContactPage() {
         subtitle="Have a project in mind? Send us a message and we'll reply within 24 hours."
       />
       <ContactSection initialFormType={type} />
+      <ContactFaq />
     </>
   );
 }

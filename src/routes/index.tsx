@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { CtaBanner } from "@/components/site/CtaBanner";
+import { FeaturedVideo } from "@/components/site/FeaturedVideo";
 import { Hero } from "@/components/site/Hero";
 import { ProcessSection } from "@/components/site/ProcessSection";
 import { ServicesSection } from "@/components/site/ServicesSection";
@@ -37,6 +38,7 @@ function Index() {
     <>
       <Hero />
       <ServicesSection />
+      <FeaturedVideo />
       <ProcessSection />
       <WhyChooseUs />
       {/* <Testimonials /> */}

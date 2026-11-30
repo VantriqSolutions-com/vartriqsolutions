@@ -5,7 +5,24 @@ import heroImg from "@/assets/hero-illustration.webp";
 import { Button } from "@/components/ui/button";
 import { HERO_STATS } from "@/lib/site-data";
 
+function getMonthlyMetric(metric: string, min: number, max: number): string {
+  const month = new Date().toISOString().slice(0, 7);
+  const key = `${month}-${metric}`;
+  let seed = 0;
+
+  for (let index = 0; index < key.length; index += 1) {
+    seed = (seed * 31 + key.charCodeAt(index)) >>> 0;
+  }
+
+  return String(min + (seed % (max - min + 1)));
+}
+
 export function Hero() {
+  const monthlyMetrics = {
+    booking: getMonthlyMetric("booking", 250, 350),
+    calls: getMonthlyMetric("calls", 7000, 8500),
+  };
+
   return (
     <section className="bg-hero relative overflow-hidden">
       <div
@@ -18,7 +35,7 @@ export function Hero() {
       />
 
       <div className="container-site relative grid items-center gap-12 py-16 md:py-20 lg:grid-cols-[1.05fr_1fr] lg:py-24">
-        <div>
+        <div className="min-w-0">
           <span className="section-tag animate-fade-up">
             <span className="size-1.5 rounded-full bg-primary" />
             Smart IT solutions for growing businesses
@@ -43,15 +60,20 @@ export function Hero() {
             </Button>
           </div>
 
-          <dl className="mt-12 grid max-w-xl animate-fade-up grid-cols-3 gap-4 [animation-delay:320ms]">
+          <dl className="mt-12 grid max-w-xl animate-fade-up grid-cols-3 gap-2 sm:gap-4 [animation-delay:320ms]">
             {HERO_STATS.map(({ value, label, icon: Icon }) => (
-              <div key={label} className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+              <div
+                key={label}
+                className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-3 sm:text-left"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary sm:size-11">
                   <Icon className="size-5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <dt className="sr-only">{label}</dt>
-                  <dd className="text-xl font-extrabold leading-none text-foreground">{value}</dd>
+                  <dd className="whitespace-nowrap text-base font-extrabold leading-none text-foreground sm:text-xl">
+                    {value}
+                  </dd>
                   <dd className="mt-1 text-xs text-muted-foreground sm:text-sm">{label}</dd>
                 </div>
               </div>
@@ -59,7 +81,7 @@ export function Hero() {
           </dl>
         </div>
 
-        <div className="relative">
+        <div className="relative min-w-0">
           <img
             src={heroImg}
             alt="Laptop showing a growth dashboard surrounded by SEO, booking, calling and lead icons"
@@ -72,7 +94,9 @@ export function Hero() {
               <CalendarCheck className="size-5" />
             </span>
             <div>
-              <p className="text-sm font-bold text-foreground">+240 bookings</p>
+              <p className="text-sm font-bold text-foreground">
+                +{monthlyMetrics.booking} bookings
+              </p>
               <p className="text-xs text-muted-foreground">this month</p>
             </div>
           </div>
@@ -81,8 +105,8 @@ export function Hero() {
               <PhoneCall className="size-5" />
             </span>
             <div>
-              <p className="text-sm font-bold text-foreground">1,800+ calls</p>
-              <p className="text-xs text-muted-foreground">made every week</p>
+              <p className="text-sm font-bold text-foreground">+{monthlyMetrics.calls} calls</p>
+              <p className="text-xs text-muted-foreground">made every month</p>
             </div>
           </div>
         </div>
